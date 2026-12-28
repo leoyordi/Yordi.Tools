@@ -1,205 +1,147 @@
-﻿# Yordi.Tools
+# Yordi.Tools 1.x
 
 ![NuGet](https://img.shields.io/nuget/v/Yordi.Tools)
-![License](https://img.shields.io/github/license/leoyordi/Yordi.Tools)
 
-Biblioteca utilitária para .NET 8 com foco em produtividade para aplicações de negócio: arquivos, conversões, validações, eventos, logging, criptografia, rede e suporte a POCOs.
+Utilitários .NET 8 para aplicações de negócio: classes base para POCO, atributos de mapeamento, eventos, log, arquivos, conversões, validações e rede. É a base de `Yordi.EntityMultiSQL` e `Yordi.Controls`.
+
+> **1.x e 2.0 são bibliotecas diferentes com o mesmo nome.** A 2.0 não tem as classes de banco (`DBConfig`, `Chave`, `Basico`, atributos) nem `EventBaseClass`. Quem usa `Yordi.EntityMultiSQL` ou `Yordi.Controls` deve ficar na 1.x: o NuGet aceita instalar a 2.0 junto, mas o projeto não compila.
 
 ## Instalação
 
 ```bash
-dotnet add package Yordi.Tools
+dotnet add package Yordi.Tools --version 1.0.23
 ```
 
-Ou:
+Requer .NET 8 ou superior. Traz junto `Microsoft.Extensions.Logging` 8.0.1 e `System.Management` 8.0.0.
 
-```powershell
-Install-Package Yordi.Tools
-```
-
-## Versão atual
-
-- **v1.0.23**
-
-## Projetos da solução
-
-- **Yordi.Tools**: biblioteca principal (publicada no NuGet)
-- **Yordi.Tools.ConsoleApp**: app de apoio para testes/exemplos (não empacotado no NuGet)
-
-## Requisitos
-
-- .NET 8
-- Microsoft.Extensions.Logging 8.0.1
-- System.Management 8.0.0
+O código da 1.x fica no ramo [`1.x`](https://github.com/leoyordi/Yordi.Tools/tree/1.x).
 
 ---
 
-## Principais componentes
+## Para entidades de banco
 
-### ValidaObjetos
-Validações de e-mail, CPF, CNPJ, telefone, IP/URL, MAC, inteiros, doubles e enums.
+São as peças que `Yordi.EntityMultiSQL` lê para montar o SQL. Os atributos e `POCOType` ficam no namespace `System`; o resto, em `Yordi.Tools`.
 
-### FileTools
-Operações com arquivos e diretórios:
-- leitura/escrita síncrona e assíncrona
-- detecção de encoding
-- utilitários de caminho, extensão e existência
-- listagem, exclusão e movimentação de arquivos
-
-### FileRepository<T>
-Persistência JSON em arquivo com suporte a leitura/escrita assíncrona e integração com `EventBaseClass`.
-
-### Conversores
-Conversões de tipos primitivos, datas, strings, JSON (`ToJson`/`FromJson`) e helpers de texto.
-
-`PropriedadeTipo(PropertyInfo)` mapeia propriedades de entidades para o enum `Tipo`:
-
-| Tipo .NET | `Tipo` retornado |
+| Peça | Para quê |
 |---|---|
-| `string` | `STRING` |
+| `[POCOtoDB(POCOType.CADASTRO)]` | Marca a classe como tabela |
+| `[AutoIncrement]` | Coluna de autoincremento |
+| `[BDIgnorar]` | Propriedade fora do banco |
+| `[Tamanho("(18,4)")]` | Tamanho da coluna, com os parênteses |
+| `[AutoInsertDate]`, `[AutoUpdateDate]` | Data preenchida pelo banco, quando ele permite |
+| `[OnlyInsert]`, `[OnlyUpdate]` | Coluna gravada só em uma das operações |
+| `CommonColumns` | Base com `DataInclusao`, `DataAlteracao`, `UsuarioInclusao`, `UsuarioAlteracao`, `Origem`, `TipoAutorInclusao` e `TipoAutorAlteracao` |
+| `Basico` | `CommonColumns` mais `Auto` e `Descricao` |
+| `IPOCOIndexes` | Índices declarados pela própria entidade |
+| `Chave`, `Operador`, `Tipo` | Condição de um `WHERE` |
+| `DBConfig` | Dados de conexão (SQLite e MySQL) |
+| `ControleAlteracao` | Quem está alterando |
+
+A chave usa o `[Key]` do próprio .NET (`System.ComponentModel.DataAnnotations`).
+
+### Autor da alteração
+
+```csharp
+ControleAlteracao.Usuario = "servico";                        // vale para o programa todo
+
+using (ControleAlteracao.Escopo(7, "maria", "tela de pedidos", TipoAutor.Local))
+{
+    // só nesta cadeia de chamadas, inclusive assíncronas; ao sair, volta o anterior
+}
+```
+
+### Tipo de cada propriedade
+
+`Conversores.PropriedadeTipo(PropertyInfo)`, também para as versões anuláveis:
+
+| Tipo .NET | `Tipo` |
+|---|---|
+| `string` e qualquer outro não listado | `STRING` |
 | `int`, `long` | `INT` |
 | `decimal` | `MONEY` |
 | `double` | `DOUBLE` |
-| `DateTime` | `DATA` |
-| `DateOnly`, `DateOnly?` | `DATA` |
-| `TimeSpan` | `HORA` |
-| `TimeOnly`, `TimeOnly?` | `HORA` |
+| `DateTime`, `DateOnly` | `DATA` |
+| `TimeSpan`, `TimeOnly` | `HORA` |
 | `bool` | `BOOL` |
 | `Guid` | `GUID` |
 | `byte[]` | `BLOB` |
 | `enum` | `ENUM` |
 
-### Cripto
-Criptografia simétrica com métodos de encriptação/desencriptação.
+---
 
-### Logger / LoggerYordi
+## Eventos: `EventBaseClass`
 
-`LoggerYordi` implementa `Microsoft.Extensions.Logging.ILogger` e oferece um conjunto completo de recursos de diagnóstico:
-
-#### Método `Write()` — captura automática de origem
-Prefira `Write()` ao `ILogger.Log<TState>()` quando o código chamar o logger diretamente.
-A origem (método, linha e arquivo) é resolvida em **tempo de compilação** via `[CallerMemberName]`, sem custo de reflection:
+Base para classes que avisam o que estão fazendo. `Message`, `Error`, `Rows` e `Progresso` são **protegidos**: chama-se de dentro da classe derivada.
 
 ```csharp
-var log = LoggerYordi.LoggerInstance();
-log.Write(LogLevel.Warning, "Algo suspeito aconteceu");
-log.Write(LogLevel.Error, "Falha ao processar", exception);
-// saída: [10/05/2026 12:06:44.327] [MeuMetodo:42] [WAR] Algo suspeito aconteceu
-```
-
-#### Logger tipado `LoggerYordi<T>` — equivalente ao `ILogger<T>`
-Singleton por tipo com a categoria prefixada automaticamente em cada mensagem:
-
-```csharp
-// Obtém o logger tipado
-var log = LoggerYordi.Instance<MinhaClasse>();
-log.Write(LogLevel.Information, "Processando...");
-// saída: [MinhaClasse.Processar:42] [INF] Processando...
-
-// Compatível com ILogger<T> para injeção de dependência
-ILogger<MinhaClasse> loggerDI = LoggerYordi.Instance<MinhaClasse>();
-```
-
-| | `LoggerYordi` | `LoggerYordi<T>` |
-|---|---|---|
-| Interface | `ILogger` | `ILogger<T>` |
-| Instância | `LoggerYordi.LoggerInstance()` | `LoggerYordi.Instance<T>()` |
-| Categoria na origem | não | sim — `NomeClasse.NomeMetodo` |
-| Singleton | único global | um por tipo `T` |
-
-#### Timestamp com milissegundos
-Todas as mensagens incluem milissegundos no timestamp:
-```
-[10/05/2026 12:06:44.327] [MinhaClasse.MeuMetodo:42] [INF] Mensagem
-```
-
-#### Stack trace resumido em exceções
-O caminho completo do arquivo é suprimido no log de exceções — apenas o nome do arquivo e a linha são exibidos:
-```
-// Antes
-at Yordi.Tools.ConsoleApp.TesteLogger.TestarExcecao() in D:\...\TesteLogger.cs:line 72
-
-// Depois
-at TesteLogger.TestarExcecao() in TesteLogger.cs:line 72
-```
-
-#### Saída no depurador do Visual Studio
-Todas as mensagens são enviadas via `Trace.WriteLine`/`Trace.Write`/`Trace.Fail`, garantindo visibilidade tanto em builds Debug quanto Release. Para exibir as mensagens na janela **Saída** do Visual Studio, adicione um listener no projeto consumidor:
-
-```csharp
-using System.Diagnostics;
-
-Trace.Listeners.Add(new DefaultTraceListener());
-```
-
-#### `Logger` — API de arquivo
-- `Logger.LogSync` / `Logger.LogAsync` para gravação em arquivo com rotação diária
-- `Logger.MontaLinha` para formatar linhas sem gravação
-- `Logger.Path` / `Logger.File` para configurar destino
-
-### EventBaseClass
-Classe base para publicação de eventos de mensagem, erro, exceção, quantidade de registros e progresso.
-- Integra automaticamente com `LoggerYordi` ao ser instanciada
-- Métodos protegidos: `Message()`, `Error(string)`, `Error(Exception)`, `Rows()`, `Progresso()`
-- Eventos: `MessageEvent`, `ErroEvent`, `ExceptionEvent`, `ProgressValue`, `ProgressMax`
-- `GetLogger()` / `SetLogger()` para substituição do logger em testes
-
-### NewGuid (GuidSequence)
-Geração de GUID sequencial para cenários MySQL, Oracle e SQL Server.
-
-### DataPadrao
-Datas utilitárias com foco em horário de Brasília e formato para SQL.
-
-### Rede
-Recursos de rede clássicos e avançados:
-- IP externo e MAC
-- resolução de host para IP
-- inventário de interfaces e IPs ativos
-- classificação de rede (`TipoRede`: Loopback, LinkLocal, RedeLocal, VPN, Web)
-- seleção de melhor IP para publicação de serviço
-- resumo textual de rede
-
-### DBConfig
-Configuração para conexão de banco (MySQL/SQLite), com montagem de connection string e opções de reconexão.
-- `UsarSQLiteWALMode` para habilitar WAL no SQLite.
-
-### POCOs, atributos e índices
-- Classes base: `CommonColumns`, `Basico`
-- Atributos utilitários para metadados de entidade
-- `IPOCOIndexes` para declarar índices de banco em entidades POCO
-- `IPOCOIndexes.IndexInfo` para descrever nome, colunas, unicidade e chaves
-- `Chave`/`IChave` para metadados de campos usados em cenários SQL
-
-```csharp
-public class Produto : Basico, IPOCOIndexes
+public class Importador : EventBaseClass
 {
-    public IEnumerable<IPOCOIndexes.IndexInfo> GetIndexes()
-    {
-        return new[]
-        {
-            new IPOCOIndexes.IndexInfo
-            {
-                IndexName = "IX_Produto_Codigo",
-                Columns = new List<string> { "Codigo" },
-                IsUnique = true
-            }
-        };
-    }
+    public void Executar() => Message("começou");
 }
+
+var i = new Importador();
+i.MessageEvent += (texto, origem, linha, arquivo) => Console.WriteLine(texto);
+i.ExceptionEvent += (erro, origem, linha, arquivo) => Console.WriteLine(erro);
 ```
+
+Eventos: `MessageEvent`, `ErroEvent` (texto), `ExceptionEvent` (exceção), `ProgressMax` e `ProgressValue`. Tudo vai também para o log. `SetLogger` troca o destino, e vale para todas as instâncias.
 
 ---
 
-## Interfaces importantes
+## Log
 
-- `ICommonColumns`
-- `IAuto`
-- `IDescricao`
-- `IObjectStringIndexer`
-- `IPropertyType`
-- `IPOCOtoDB`
-- `IPOCOIndexes`
-- `IChave`
+```csharp
+Logger.Path = @"C:\Logs";          // sem isso, .\Logs na pasta corrente
+Logger.File = "MeuPrograma.log";   // grava em MeuPrograma_20261228.log; sem isso, usa o nome da máquina
+
+var log = LoggerYordi.LoggerInstance();
+log.Write(LogLevel.Warning, "algo suspeito");
+log.Write(LogLevel.Error, "falhou", excecao);
+
+var tipado = LoggerYordi.Instance<MinhaClasse>();   // também é ILogger<MinhaClasse>
+```
+
+- `Write` descobre método e linha em tempo de compilação. Prefira-o a `ILogger.Log`, que os procura em tempo de execução.
+- `Logger.LogSync` e `Logger.LogAsync` gravam direto no arquivo.
+- As mensagens também saem por `Trace`. Para vê-las na janela Saída do Visual Studio, registre um `DefaultTraceListener`.
+
+---
+
+## Arquivos e JSON
+
+| Peça | Para quê |
+|---|---|
+| `FileTools` | Ler, escrever, listar, mover e excluir; `ConfigFolder`, `BDFolder` e `AppFolder` |
+| `FileRepository<T>` | Um objeto em um arquivo JSON: `Salvar`, `Ler`, `LerAsync` |
+| `obj.ToJson()`, `Conversores.FromJson<T>(texto)` | JSON em uma linha |
+
+---
+
+## Outras peças
+
+| Peça | Para quê |
+|---|---|
+| `Conversores` | `ToInt`, `ToDecimal`, `ToBool`, `ToDataHora`, `SubstituiDiacritico`... Texto inválido vira o valor padrão, sem erro |
+| `EnumExtensions` | `valor.GetDescription()` e `EnumExtensions.ToDisplay<T>()` para ComboBox |
+| `ValidaObjetos` | CPF, CNPJ, e-mail, telefone, MAC, IP e URL |
+| `NewGuid` | `NewSequentialGuid()`, na ordem do banco escolhido em `NewGuid.TipoGuid` |
+| `DataPadrao` | `Brasilia`, `Maquina` e `MinValue` (01/01/1900) |
+| `Rede` | IP externo, MAC, adaptadores e melhor IP para publicar um serviço |
+| `Cripto` | `Encrypt` e `Decrypt` com senha. Leia as limitações antes de usar |
+
+---
+
+## Limitações conhecidas
+
+Conferidas na 1.0.23:
+
+- **`FileTools.ReadAllText(arquivo)`**, sem codificação, perde as quebras de linha e pode trocar a ordem do texto. Use `ReadAllText(arquivo, Encoding.UTF8)`. `ReadAllTextAsync` acrescenta uma quebra no final.
+- **`Conversores.ToDecimal`** segue a cultura da máquina: em Windows em português, `"1.5"` vira `15`.
+- **`Conversores.FromJson`** devolve `null` quando o texto é inválido, sem lançar erro. `FileRepository.Ler` faz o mesmo: arquivo estragado parece vazio.
+- **`RemoveCaracteresEspeciais`** devolve o texto como recebeu.
+- **`Cripto`** usa chave e vetor fixos, sem verificar alteração: o mesmo texto gera sempre o mesmo resultado. Serve para não deixar uma senha à vista, não para proteger dado sensível.
+- **`ValidaObjetos.IsCNPJ`** não aceita o CNPJ alfanumérico. **`IsEmail`** recusa endereços com menos de 8 caracteres.
+- **`DataPadrao.Brasilia`** devolve UTC, sem avisar, se o fuso não for encontrado na máquina.
 
 ---
 
@@ -262,25 +204,6 @@ public class Produto : Basico, IPOCOIndexes
 
 ---
 
-## Contribuição
-
-1. Fork do repositório
-2. Crie sua branch (`git checkout -b feature/minha-feature`)
-3. Commit (`git commit -m "Minha alteração"`)
-4. Push (`git push origin feature/minha-feature`)
-5. Abra um Pull Request
-
----
-
 ## Licença
 
-Licença **MIT**.
-
----
-
-## Autor
-
-**Leopoldo Yordi**
-
-- GitHub: [@leoyordi](https://github.com/leoyordi)
-- Repositório: [Yordi.Tools](https://github.com/leoyordi/Yordi.Tools)
+MIT. Autor: Leopoldo Yordi ([@leoyordi](https://github.com/leoyordi)).
