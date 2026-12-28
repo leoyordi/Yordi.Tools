@@ -1,157 +1,54 @@
 # Yordi.Tools
-Ferramentas simples .NET para trabalhar com arquivos, strings, números, datas, etc.
 
-## Classes e Ferramentas
+O que o .NET não resolve em uma linha e quase todo programa precisa. Alvo: `net10.0`. Única dependência: `Microsoft.Extensions.Logging.Abstractions`.
 
-### ValidaObjetos
-Uma classe para validação de diferentes tipos de dados.
+> **A 2.0 é uma biblioteca nova com o nome da antiga.** Não mantém a API nem lê o que a `Cripto` da 1.x cifrou. Quem usa `Yordi.EntityMultiSQL` ou `Yordi.Controls` deve ficar na 1.x: o NuGet aceita instalar a 2.0 junto, mas o projeto não compila. A 1.x está no ramo [`1.x`](https://github.com/leoyordi/Yordi.Tools/tree/1.x).
 
-#### Métodos
-- `IsEmail(string email)`: Verifica se uma string é um endereço de e-mail válido.
-- `IsCPF(string cpf)`: Verifica se uma string é um CPF válido.
-- `IsCNPJ(string cnpj)`: Verifica se uma string é um CNPJ válido.
-- `IsFone(string fone)`: Verifica se uma string é um número de telefone válido.
-- `IsCircuito(string circuito)`: Verifica se uma string é um circuito válido.
-- `IsMacAddress(string macAddress)`: Verifica se uma string é um endereço MAC válido.
-- `IsIPv4(string value)`: Verifica se uma string é um endereço IPv4 válido.
-- `IsIP(string value, out IPAddress? address)`: Verifica se uma string é um endereço IP válido.
-- `IsURL(string value)`: Verifica se uma string é uma URL válida.
-- `IsIPorURL(string value)`: Verifica se uma string é um endereço IP ou URL válido.
-- `IsInt(string value, out int valor)`: Verifica se uma string pode ser convertida para um inteiro.
-- `IsDouble(string value, out double valor)`: Verifica se uma string pode ser convertida para um double.
-- `IsEnumValid(Enum enumValue, int value, int minValue, int maxValue)`: Verifica se um valor é válido para um enum.
-
-### LoggerYordi
-Uma classe para logging.
-
-#### Métodos
-- `LoggerInstance(string path = "")`: Retorna uma instância do logger.
-- `BeginScope<TState>(TState state)`: Inicia um escopo de logging.
-- `IsEnabled(LogLevel logLevel)`: Verifica se um nível de log está habilitado.
-- `Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)`: Registra uma mensagem de log.
-
-### NewGuid
-Uma classe para gerar GUIDs sequenciais.
-
-#### Métodos
-- `NewSequentialGuid()`: Gera um novo GUID sequencial baseado no timestamp e tipo de banco de dados.
-
-### FileTools
-Uma classe para operações comuns com arquivos.
-
-#### Métodos
-- `ReadAllTextAsync(string filePath, Encoding? encoding = null)`: Lê todo o conteúdo de um arquivo de forma assíncrona.
-- `ReadAllText(string filePath)`: Lê todo o conteúdo de um arquivo.
-- `WriteText(string? filePath, string text, Encoding? encoding = null, bool replace = false)`: Escreve texto em um arquivo.
-- `WriteAllBytes(string filePath, byte[] bytes, bool replace = false)`: Escreve bytes em um arquivo.
-- `WriteTextAsync(string? filePath, string text, Encoding? encoding = null)`: Escreve texto em um arquivo de forma assíncrona.
-- `DetectFileEncoding(string filename, Encoding? defaultEncoding = null)`: Detecta a codificação de um arquivo.
-- `NomeArquivo(string? filePath)`: Retorna o nome do arquivo de um caminho especificado.
-- `PastaSomente(string? nomeArquivoCompleto)`: Retorna o nome da pasta de um caminho especificado.
-- `PastaTemporaria()`: Retorna o caminho da pasta temporária.
-- `NomeArquivoSemExtensao(string? filePath)`: Retorna o nome do arquivo sem a extensão.
-- `Extensao(string? filePath)`: Retorna a extensão do arquivo.
-- `GetBuildDate()`: Retorna a data de compilação do assembly.
-- `ArquivoExiste(string arquivo)`: Verifica se um arquivo existe.
-- `PastaExiste(string pasta)`: Verifica se uma pasta existe.
-- `CriaDiretorio(string path)`: Cria um diretório.
-- `Combina(string pasta, string arquivo)`: Combina uma pasta e um arquivo em um caminho.
-- `UltimoLog(string pasta)`: Retorna o último arquivo de log na pasta especificada.
-- `LogDiaAnterior(string pasta)`: Retorna o arquivo de log do dia anterior na pasta especificada.
-- `Excluir(string arquivo)`: Exclui um arquivo.
-- `Mover(string arquivoOrigem, string arquivoDestino)`: Move um arquivo de origem para um arquivo de destino.
-- `DataCriacao(string arq)`: Retorna a data de criação de um arquivo.
-
-### EventBaseClass
-Uma classe base para eventos.
-
-#### Métodos
-- `Message(string mensagem, string origem = "", int line = 0, string path = "")`: Dispara um evento de mensagem.
-- `Error(string mensagem, string origem = "", int line = 0, string path = "")`: Dispara um evento de erro.
-- `Error(Exception e, string origem = "", int line = 0, string path = "")`: Dispara um evento de exceção.
-- `Rows(float registros)`: Dispara um evento de quantidade de registros.
-- `Progresso(float progresso)`: Dispara um evento de progresso.
-
-### DataPadrao
-Uma classe para manipulação de datas padrão.
-
-#### Propriedades
-- `Brasilia`: Retorna a data e hora atual de Brasília.
-- `Maquina`: Retorna a data e hora atual da máquina.
-- `DataBrasiliaToMSSQL`: Retorna a data e hora atual de Brasília no formato MSSQL.
-- `MinValue`: Retorna a data mínima no MySQL.
-
-### Cripto
-Uma classe para criptografia.
-
-#### Métodos
-- `GetKey()`: Gera a chave de criptografia válida.
-- `Encrypt(string texto)`: Criptografa um texto.
-- `Decrypt(string textoCriptografado)`: Descriptografa um texto criptografado.
-
-### Conversores
-Uma classe para conversão de tipos de dados.
-
-#### Métodos
-- `ToDataHora(string expressao)`: Converte uma string para DateTime.
-- `ToDataHora(object objeto)`: Converte um objeto para DateTime.
-- `DateToString(DateTime dataHora)`: Converte um DateTime para string no formato "yyyy-MM-dd HH:mm:ss".
-- `ToDecimal(string? expressao)`: Converte uma string para decimal.
-- `ToDecimal(object? expressao)`: Converte um objeto para decimal.
-- `ToDouble(string? expressao)`: Converte uma string para double.
-- `ToDouble(object? expressao)`: Converte um objeto para double.
-- `ToInt(string? expressao)`: Converte uma string para int.
-- `ToInt(object? expressao)`: Converte um objeto para int.
-- `ToInt(bool valor)`: Converte um bool para int.
-- `ToInt(this bool? valor)`: Converte um bool? para int?.
-- `ToBool(int valor)`: Converte um int para bool.
-- `ToBool(string? expressao)`: Converte uma string para bool.
-- `ToBool(object? objeto)`: Converte um objeto para bool.
-- `ToBool(this int? valor)`: Converte um int? para bool?.
-- `PropriedadeTipo(PropertyInfo p)`: Retorna o tipo de uma propriedade.
-- `Right(string value, int size)`: Retorna os últimos caracteres de uma string.
-- `SubstituiDiacritico(this string texto)`: Substitui caracteres diacríticos em uma string.
-- `RemoveCaracteresEspeciais(this string texto, bool aceitaEspaco = true, bool substituiAcentos = false, bool substituiPontos = true)`: Remove caracteres especiais de uma string.
-- `RemovePontos(this string texto)`: Remove pontos de uma string.
-- `ToVersion(string texto)`: Converte uma string para Version.
-- `RetornaNumeros(string texto)`: Retorna apenas os números de uma string.
-- `ToJson<T>(T? obj, bool writeIndent = false)`: Converte um objeto para JSON.
-- `ToJson(this object? obj, bool writeIndent = false)`: Converte um objeto para JSON.
-- `ToJsonUtf8(Object obj)`: Converte um objeto para JSON em bytes UTF-8.
-- `FromJson<T>(string obj) where T : class`: Converte uma string JSON para um objeto.
-- `FromJson(string? obj, Type type)`: Converte uma string JSON para um objeto de um tipo específico.
-- `FromJson(string? obj, string? assemblyQualifiedName)`: Converte uma string JSON para um objeto de um tipo específico.
-- `FromJson<T>(byte[] bytes) where T : class`: Converte bytes JSON para um objeto.
-- `FromJson(byte[] obj, Type type)`: Converte bytes JSON para um objeto de um tipo específico.
-- `FromJson(byte[] obj, string assemblyQualifiedName)`: Converte bytes JSON para um objeto de um tipo específico.
-
-## Instalação
-
-Para instalar o pacote, use o seguinte comando:
-
-<pre>dotnet add package Yordi.Tools</pre>
-
+| Peça | Para quê |
+|---|---|
+| `ArquivoJson<T>` | Configuração em arquivo. Grava por inteiro ou nada; arquivo estragado é erro, não "não existe" |
+| `Json` | `ToJson()`, `Json.De<T>()` e `Json.Opcoes`: enum pelo nome, acento legível, comentário aceito |
+| `Arquivos` | `LeTexto` descobre a codificação (até a do Windows antigo); `GravaTexto` é o seguro acima; `Caminho` conta da pasta do programa |
+| `LogEmArquivo` | Log do .NET (`ILogger`) em arquivo diário, com limpeza dos velhos |
+| `Cripto` | Cifra texto com senha: AES-GCM, chave por PBKDF2 |
+| `Enums` | `valor.Descricao()` e `Enums.Lista<T>()` para ComboBox |
+| `Brasilia` | `Brasilia.Agora`, em qualquer fuso de máquina |
 
 ## Uso
 
-Aqui estão alguns exemplos de como usar as ferramentas:
-<pre>
-using Yordi.Tools;
-// Exemplo de uso do ValidaObjetos bool isEmail = ValidaObjetos.IsEmail("example@example.com"); bool isCPF = ValidaObjetos.IsCPF("123.456.789-09");
-// Exemplo de uso do LoggerYordi var logger = LoggerYordi.LoggerInstance(); logger.Log(LogLevel.Information, new EventId(), "Mensagem de log", null, (state, exception) => state.ToString());
-// Exemplo de uso do NewGuid Guid newGuid = NewGuid.NewSequentialGuid();
-// Exemplo de uso do FileTools string content = FileTools.ReadAllText("example.txt"); FileTools.WriteText("example.txt", "Hello, World!");
-// Exemplo de uso do EventBaseClass var eventBase = new EventBaseClass(); eventBase.Message("Mensagem de evento");
-// Exemplo de uso do DataPadrao DateTime brasiliaTime = DataPadrao.Brasilia;
-// Exemplo de uso do Cripto var cripto = new Cripto("chave"); string encrypted = cripto.Encrypt("texto"); string? decrypted = cripto.Decrypt(encrypted);
-// Exemplo de uso do Conversores int intValue = Conversores.ToInt("123"); bool boolValue = Conversores.ToBool("true");
-</pre>
+```csharp
+var arquivo = new ArquivoJson<Config>(@"Configs\config.json");   // relativo conta da pasta do programa, não da corrente
+var config = arquivo.Le() ?? new();                              // nulo só se não existe
+arquivo.Grava(config);
 
+builder.Logging.AddArquivo(o => o.DiasGuardados = 60);           // Logs\MeuPrograma_2026-12-28.log
+```
 
-## Contribuição
+Sem contêiner: `LoggerFactory.Create(b => b.AddArquivo())`, do pacote `Microsoft.Extensions.Logging`.
 
-Se você quiser contribuir para o projeto, por favor, siga as diretrizes de contribuição.
+## O log
 
-## Licença
+- Quem registra não espera o disco. `LogCritical` é a exceção: só volta depois de gravado, porque costuma ser a última linha. Registre com ele no `AppDomain.UnhandledException`.
+- Ao encerrar o programa, o que está na fila é gravado, mesmo sem `Dispose`.
+- Com o disco parado, guarda 10 mil linhas e insiste. O que passar disso se perde, e o log diz quantas foram.
+- `Exception.Data` sai junto. Só a primeira linha de um registro começa na margem.
 
-Este projeto está licenciado sob a licença MIT.
+## O que saiu da 1.x, e o que usar
+
+| Era | Agora |
+|---|---|
+| `Chave`, atributos, `CommonColumns`, `Basico`, `ControleAlteracao`, `DBConfig` | Ficam na 1.x, com o `Yordi.EntityMultiSQL` |
+| `EventBaseClass` | `ILogger` para mensagem e erro; `IProgress<T>` para progresso |
+| `Logger`, `LoggerYordi` | `ILogger` com `AddArquivo` |
+| `RepositorioFile`, `FileRepository` | `ArquivoJson<T>` |
+| `FileTools.Combina`, `ArquivoExiste`, `CriaDiretorio`, `NomeArquivo`... | `Path`, `File` e `Directory` |
+| `Conversores.ToInt`, `ToDecimal`, `ToBool` | `int.TryParse(texto, out var n)`. Com casas decimais, diga a cultura: a 1.x lia `"1.5"` como 15 em Windows em português |
+| `DataPadrao.Maquina` | `DateTime.Now` |
+| `bytes.FindIndex(padrao)` | `bytes.AsSpan().IndexOf(padrao)` |
+| `ValidaObjetos.IsIP`, `IsURL` | `IPAddress.TryParse`, `Uri.TryCreate` |
+| `SenhaNova` | `RandomNumberGenerator.GetString` |
+| `Rede`, `SocketExtensions`, CPF, CNPJ, e-mail, telefone | nada: quase sem uso. Voltam quando um projeto precisar |
+
+Para entrar aqui, uma peça precisa das duas coisas: o .NET não a resolver em uma linha, e mais de um projeto usar.
+
+Licença MIT.
